@@ -33,6 +33,12 @@ app.innerHTML = `
 
         <div class="arena-controls">
           <span class="level-label" id="level">LEVEL 1</span>
+
+          <button class="pause-btn" id="pauseBtn"
+            aria-label="일시정지" title="일시정지" disabled>
+            ⏸
+          </button>
+
           <button class="expand-btn" id="expandBtn"
             aria-label="게임창 확대" title="게임창 확대">
             ⛶
@@ -167,8 +173,19 @@ function makeMosquito(value = Math.ceil(random(1, 9))) {
 }
 
 function selectMosquito(m) {
-  if (!running || m.el.classList.contains('selected')) return;
+  if (!running) return;
+
+  // 이미 선택된 모기를 다시 클릭하면 선택 해제
+  if (m.el.classList.contains('selected')) {
+    selected = selected.filter(item => item !== m);
+    m.el.classList.remove('selected');
+    updateSelection();
+    beep(300, 0.06);
+    return;
+  }
+
   const next = total() + m.value;
+
   if (next > 10) {
     selected.forEach(item => item.el.classList.remove('selected'));
     selected = [];
@@ -177,27 +194,39 @@ function selectMosquito(m) {
     showFloat(m.x + 24, m.y, '앗! 10을 넘었어요', 'oops');
     return;
   }
+
   selected.push(m);
   m.el.classList.add('selected');
   beep(420 + m.value * 35, 0.07);
   updateSelection();
+
   if (next === 10) {
     const victims = [...selected];
     score += victims.length * 10 + 10;
     $('score').textContent = score;
+
     victims.forEach((item, index) => {
       item.el.classList.add('popped');
       showFloat(item.x + 22, item.y, index === 0 ? '팡! ✨' : '잡았다!', 'success');
       setTimeout(() => removeMosquito(item), 260);
     });
+
     selected = [];
     updateSelection();
-    beep(880, 0.12); setTimeout(() => beep(1180, 0.15), 90);
+    beep(880, 0.12);
+    setTimeout(() => beep(1180, 0.15), 90);
+
     $('hint').textContent = '완벽해요! 모기 퇴치 성공 🎉';
     $('hint').classList.add('show');
     setTimeout(() => $('hint').classList.remove('show'), 900);
+
     if (mosquitoes.length < 13) {
-      setTimeout(() => { if (running) { makeMosquito(); makeMosquito(); } }, 320);
+      setTimeout(() => {
+        if (running) {
+          makeMosquito();
+          makeMosquito();
+        }
+      }, 320);
     }
   }
 }
@@ -244,6 +273,13 @@ function startGame() {
   layer.innerHTML = ''; floatLayer.innerHTML = '';
   updateSelection();
   for (let i = 0; i < 8; i++) makeMosquito();
+
+  paused = false;
+  pauseBtn.disabled = false;
+  pauseBtn.textContent = '⏸';
+  pauseBtn.setAttribute('aria-label', '일시정지');
+  pauseBtn.title = '일시정지';
+
   running = true; lastTime = 0;
   modal.classList.add('hidden');
   gameStartOverlay.classList.add('hidden');
@@ -262,12 +298,62 @@ function startGame() {
 const gameStartOverlay = $('gameStartOverlay');
 const gameStartCenter = $('gameStartCenter');
 
+const pauseBtn = $('pauseBtn');
+let paused = false;
+
+pauseBtn.addEventListener('click', () => {
+  if (!running) return;
+
+  paused = !paused;
+
+  if (paused) {
+    clearInterval(timerId);
+    clearInterval(spawnId);
+    cancelAnimationFrame(rafId);
+
+    pauseBtn.textContent = '▶';
+    pauseBtn.setAttribute('aria-label', '게임 이어하기');
+    pauseBtn.title = '게임 이어하기';
+
+    $('hint').textContent = '⏸ 잠시 쉬어가세요!';
+    $('hint').classList.add('show');
+  } else {
+    pauseBtn.textContent = '⏸';
+    pauseBtn.setAttribute('aria-label', '일시정지');
+    pauseBtn.title = '일시정지';
+
+    $('hint').textContent = '숫자 모기를 골라보세요!';
+    $('hint').classList.remove('show');
+
+    lastTime = 0;
+
+    timerId = setInterval(() => {
+      timeLeft--;
+      $('timer').innerHTML = `${timeLeft}<span class="unit">초</span>`;
+
+      if (timeLeft <= 10) $('timer').classList.add('urgent');
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+
+    spawnId = setInterval(() => {
+      if (running && !paused && mosquitoes.length < 15) {
+        makeMosquito();
+      }
+    }, 2100);
+
+    rafId = requestAnimationFrame(animate);
+  }
+});
+
 gameStartCenter.addEventListener('click', () => {
   startGame();
 });
 
 function endGame() {
   running = false;
+  paused = false;
+  pauseBtn.disabled = true;
+  pauseBtn.textContent = '⏸';
   clearInterval(timerId); clearInterval(spawnId); cancelAnimationFrame(rafId);
   $('timer').classList.remove('urgent');
   if (score > best) {

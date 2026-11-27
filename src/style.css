@@ -340,3 +340,45 @@ h1 span { display: inline-block; transform: rotate(-12deg); }
   pointer-events: auto;
   touch-action: manipulation;
 }
+
+/* 일시정지 버튼 - 확대 버튼과 동일한 크기 */
+.pause-btn {
+  width: 30px;
+  height: 28px;
+  min-width: 30px;
+  min-height: 28px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid #f0dfcb;
+  border-radius: 8px;
+  background: #fffaf2;
+  color: #8d725e;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: 0.2s ease;
+}
+
+.pause-btn:hover:not(:disabled) {
+  background: #fff0d8;
+}
+
+.pause-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.pause-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 전체 화면에서도 두 버튼 크기 통일 */
+.arena-wrap:fullscreen .expand-btn,
+.arena-wrap:fullscreen .pause-btn {
+  width: 40px;
+  height: 36px;
+  min-width: 40px;
+  min-height: 36px;
+}
