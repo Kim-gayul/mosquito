@@ -144,8 +144,21 @@ function updateSelection() {
   $('clearBtn').disabled = !selected.length;
 }
 
-function makeMosquito(value = Math.ceil(random(1, 9))) {
+function makeMosquito(value) {
+  if (value === undefined) {
+    const r = Math.random();
+
+    if (r < 0.13) {
+      value = 1; // 1은 조금 더 자주
+    } else if (r < 0.20) {
+      value = 9; // 9는 조금 덜 자주
+    } else {
+      value = Math.floor(Math.random() * 7) + 2; // 2~8
+    }
+  }
+
   const el = document.createElement('button');
+  
   el.className = 'mosquito';
   el.type = 'button';
   el.setAttribute('aria-label', `숫자 ${value} 모기 선택`);
