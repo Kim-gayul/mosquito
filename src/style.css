@@ -97,3 +97,194 @@ h1 span { display: inline-block; transform: rotate(-12deg); }
 .modal-score { color: #e9814e; font: 40px 'Jua', sans-serif; margin: 4px 0 17px; }
 @media (min-width: 700px) { .game-shell { padding-top: 30px; } .intro { padding-top: 32px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+
+/* =================================
+   모바일 가로모드 최적화
+================================= */
+
+@media screen and (orientation: landscape) and (max-height: 600px) {
+
+  body {
+    min-height: 100svh;
+    overflow-x: hidden;
+  }
+
+  .game-shell {
+    width: calc(100% - 24px);
+    max-width: 1200px;
+    min-height: 100svh;
+    padding: 10px 0;
+
+    display: grid;
+    grid-template-columns: minmax(210px, 0.75fr) minmax(0, 1.8fr);
+
+    grid-template-areas:
+      "topbar arena"
+      "intro arena"
+      "stats arena"
+      "selection arena"
+      "bottom arena";
+
+    gap: 8px 14px;
+    align-content: stretch;
+  }
+
+  .topbar {
+    grid-area: topbar;
+  }
+
+  .intro {
+    grid-area: intro;
+    padding: 4px 0;
+  }
+
+  .intro h1 {
+    font-size: 27px;
+    margin: 4px 0;
+  }
+
+  .intro p {
+    font-size: 11px;
+  }
+
+  .stats {
+    grid-area: stats;
+    gap: 5px;
+    margin: 0;
+  }
+
+  .stat {
+    padding: 6px 3px;
+    border-radius: 11px;
+  }
+
+  .stat strong {
+    font-size: 20px;
+  }
+
+  .arena-wrap {
+    grid-area: arena;
+    height: calc(100svh - 20px);
+    min-height: 0;
+
+    display: flex;
+    flex-direction: column;
+  }
+
+  .arena {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+
+  .selection-panel {
+    grid-area: selection;
+    margin-top: 0;
+    padding: 9px 12px;
+  }
+
+  .bottom-actions {
+    grid-area: bottom;
+    margin-top: 0;
+    align-self: end;
+  }
+
+  .microcopy {
+    margin-top: 7px;
+  }
+}
+
+/* 가로모드에서도 작은 화면 대응 */
+@media screen and (orientation: landscape) and (max-height: 400px) {
+  .intro .eyebrow {
+    display: none;
+  }
+
+  .intro h1 {
+    font-size: 23px;
+  }
+
+  .selection-sub {
+    display: none;
+  }
+
+  .selection-actions {
+    padding-top: 4px;
+  }
+
+  .bottom-actions .main-btn {
+    padding: 10px;
+  }
+
+  .arena-head {
+    padding-bottom: 5px;
+  }
+}
+
+
+/* 게임창 확대 버튼 */
+.arena-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.expand-btn {
+  width: 30px;
+  height: 28px;
+  border: 1px solid #f0dfcb;
+  border-radius: 8px;
+  background: #fffaf2;
+  color: #8d725e;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.expand-btn:active {
+  transform: scale(0.92);
+}
+
+/* 확대된 게임창 */
+.arena-wrap:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+  background: #fff8ed;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.arena-wrap:fullscreen .arena {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  border-radius: 14px;
+}
+
+.arena-wrap:fullscreen .arena-head,
+.arena-wrap:fullscreen .arena-foot {
+  flex-shrink: 0;
+}
+
+.arena-wrap:fullscreen .expand-btn {
+  width: 40px;
+  height: 36px;
+  font-size: 25px;
+}
+
+/* 모바일 가로모드 */
+@media screen and (orientation: landscape) {
+  .arena-wrap:fullscreen {
+    padding: 8px;
+  }
+}

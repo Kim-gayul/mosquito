@@ -21,10 +21,23 @@ app.innerHTML = `
       <div class="stat"><span>최고 점수</span><strong id="best">0</strong></div>
     </section>
 
+    <!-- 게임 시작 버튼 -->
+    <div class="bottom-actions">
+    <button class="main-btn" id="startBtn">게임 시작하기 <span>→</span></button>
+    <p class="microcopy">60초 동안 최대한 많은 모기를 잡아보세요!</p>
+    </div>
+
     <section class="arena-wrap">
       <div class="arena-head">
         <span class="arena-label"><i></i> 모기 출몰 구역</span>
-        <span class="level-label" id="level">LEVEL 1</span>
+
+        <div class="arena-controls">
+          <span class="level-label" id="level">LEVEL 1</span>
+          <button class="expand-btn" id="expandBtn"
+            aria-label="게임창 확대" title="게임창 확대">
+            ⛶
+          </button>
+        </div>
       </div>
       <div class="arena" id="arena">
         <div class="room-decor decor-plant">🪴</div>
@@ -52,11 +65,6 @@ app.innerHTML = `
         <button class="ghost-btn" id="clearBtn">다시 선택</button>
       </div>
     </section>
-
-    <div class="bottom-actions">
-      <button class="main-btn" id="startBtn">게임 시작하기 <span>→</span></button>
-      <p class="microcopy">60초 동안 최대한 많은 모기를 잡아보세요!</p>
-    </div>
   </main>
 
   <div class="modal hidden" id="modal">
@@ -291,3 +299,31 @@ window.addEventListener('resize', () => {
   });
 });
 updateSelection();
+
+// 게임창 확대 / 축소
+const expandBtn = document.getElementById('expandBtn');
+const arenaWrap = document.querySelector('.arena-wrap');
+
+expandBtn.addEventListener('click', async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await arenaWrap.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch (error) {
+    console.log('전체 화면 전환을 지원하지 않는 환경입니다.', error);
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  const expanded = document.fullscreenElement === arenaWrap;
+
+  arenaWrap.classList.toggle('is-expanded', expanded);
+
+  expandBtn.textContent = expanded ? '⊗' : '⛶';
+  expandBtn.setAttribute(
+    'aria-label',
+    expanded ? '게임창 축소' : '게임창 확대'
+  );
+});
