@@ -1,0 +1,293 @@
+import './style.css';
+
+const app = document.querySelector('#app');
+
+app.innerHTML = `
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-bug">🦟</span><span>모기 퇴치 대작전</span></div>
+      <button class="sound-toggle" id="soundBtn" aria-label="효과음 켜기/끄기">🔊</button>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">SUM TO TEN · MOSQUITO HUNT</div>
+      <h1>모기를 잡아라! <span>🎯</span></h1>
+      <p>모기를 차례대로 톡톡! 숫자의 합이 <b>10</b>이 되면 퇴치 성공!</p>
+    </section>
+
+    <section class="stats" aria-label="게임 정보">
+      <div class="stat"><span>점수</span><strong id="score">0</strong></div>
+      <div class="stat timer-stat"><span>남은 시간</span><strong id="timer">60<span class="unit">초</span></strong></div>
+      <div class="stat"><span>최고 점수</span><strong id="best">0</strong></div>
+    </section>
+
+    <section class="arena-wrap">
+      <div class="arena-head">
+        <span class="arena-label"><i></i> 모기 출몰 구역</span>
+        <span class="level-label" id="level">LEVEL 1</span>
+      </div>
+      <div class="arena" id="arena">
+        <div class="room-decor decor-plant">🪴</div>
+        <div class="room-decor decor-window">☀️</div>
+        <div class="room-decor decor-lamp">💡</div>
+        <div class="hint-bubble" id="hint">숫자 모기를 골라보세요!</div>
+        <div class="mosquito-layer" id="mosquitoLayer"></div>
+        <div class="float-layer" id="floatLayer"></div>
+      </div>
+      <div class="arena-foot">
+        <span>👆 모기를 순서대로 터치하세요</span>
+        <span id="mosquitoCount">모기 0마리</span>
+      </div>
+    </section>
+
+    <section class="selection-panel">
+      <div class="selection-top">
+        <div><span class="selection-title">현재 선택</span><span class="selection-sub">합계가 10이면 퇴치!</span></div>
+        <strong id="sum">0 <small>/ 10</small></strong>
+      </div>
+      <div class="selected-numbers" id="selectedNumbers"><span class="empty-selection">모기를 선택하면 숫자가 보여요</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progress"></div></div>
+      <div class="selection-actions">
+        <button class="ghost-btn" id="undoBtn">↶ 하나 취소</button>
+        <button class="ghost-btn" id="clearBtn">다시 선택</button>
+      </div>
+    </section>
+
+    <div class="bottom-actions">
+      <button class="main-btn" id="startBtn">게임 시작하기 <span>→</span></button>
+      <p class="microcopy">60초 동안 최대한 많은 모기를 잡아보세요!</p>
+    </div>
+  </main>
+
+  <div class="modal hidden" id="modal">
+    <div class="modal-card">
+      <div class="modal-emoji" id="modalEmoji">🦟</div>
+      <div class="modal-kicker" id="modalKicker">READY?</div>
+      <h2 id="modalTitle">모기 퇴치 대작전</h2>
+      <p id="modalText">숫자를 더해 10을 만들면 모기들이 사라져요!</p>
+      <div class="modal-score hidden" id="finalScore"></div>
+      <button class="main-btn" id="modalBtn">시작하기 <span>→</span></button>
+    </div>
+  </div>
+`;
+
+const $ = (id) => document.getElementById(id);
+const arena = $('arena');
+const layer = $('mosquitoLayer');
+const floatLayer = $('floatLayer');
+const modal = $('modal');
+
+let mosquitoes = [];
+let selected = [];
+let score = 0;
+let timeLeft = 60;
+let running = false;
+let timerId = null;
+let spawnId = null;
+let rafId = null;
+let lastTime = 0;
+let soundOn = true;
+let audioCtx = null;
+let best = Number(localStorage.getItem('mosquitoBest') || 0);
+$('best').textContent = best;
+
+const random = (min, max) => Math.random() * (max - min) + min;
+const total = () => selected.reduce((sum, m) => sum + m.value, 0);
+
+function beep(freq = 540, duration = 0.08, type = 'sine') {
+  if (!soundOn) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  } catch {}
+}
+
+function updateSelection() {
+  const sum = total();
+  $('sum').innerHTML = `${sum} <small>/ 10</small>`;
+  $('progress').style.width = `${Math.min(sum / 10 * 100, 100)}%`;
+  $('progress').classList.toggle('complete', sum === 10);
+  $('selectedNumbers').innerHTML = selected.length
+    ? selected.map(m => `<span class="number-chip">${m.value}</span>`).join('<span class="plus">+</span>')
+    : '<span class="empty-selection">모기를 선택하면 숫자가 보여요</span>';
+  $('undoBtn').disabled = !selected.length;
+  $('clearBtn').disabled = !selected.length;
+}
+
+function makeMosquito(value = Math.ceil(random(1, 9))) {
+  const el = document.createElement('button');
+  el.className = 'mosquito';
+  el.type = 'button';
+  el.setAttribute('aria-label', `숫자 ${value} 모기 선택`);
+  el.innerHTML = `
+    <span class="wing wing-left"></span><span class="wing wing-right"></span>
+    <span class="bug-body"><span class="bug-face">•ᴗ•</span><b>${value}</b></span>
+    <span class="bug-legs">⌁⌁</span>`;
+  const bounds = arena.getBoundingClientRect();
+  const item = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()),
+    value, el,
+    x: random(8, Math.max(9, bounds.width - 70)),
+    y: random(65, Math.max(75, bounds.height - 90)),
+    vx: random(-28, 28), vy: random(-22, 22),
+    phase: random(0, Math.PI * 2),
+    speed: random(0.65, 1.35),
+  };
+  el.style.left = '0px';
+  el.style.top = '0px';
+  el.style.transform = `translate(${item.x}px, ${item.y}px)`;
+  el.addEventListener('click', () => selectMosquito(item));
+  layer.appendChild(el);
+  mosquitoes.push(item);
+  $('mosquitoCount').textContent = `모기 ${mosquitoes.length}마리`;
+}
+
+function selectMosquito(m) {
+  if (!running || m.el.classList.contains('selected')) return;
+  const next = total() + m.value;
+  if (next > 10) {
+    selected.forEach(item => item.el.classList.remove('selected'));
+    selected = [];
+    updateSelection();
+    beep(180, 0.12, 'triangle');
+    showFloat(m.x + 24, m.y, '앗! 10을 넘었어요', 'oops');
+    return;
+  }
+  selected.push(m);
+  m.el.classList.add('selected');
+  beep(420 + m.value * 35, 0.07);
+  updateSelection();
+  if (next === 10) {
+    const victims = [...selected];
+    score += victims.length * 10 + 10;
+    $('score').textContent = score;
+    victims.forEach((item, index) => {
+      item.el.classList.add('popped');
+      showFloat(item.x + 22, item.y, index === 0 ? '팡! ✨' : '잡았다!', 'success');
+      setTimeout(() => removeMosquito(item), 260);
+    });
+    selected = [];
+    updateSelection();
+    beep(880, 0.12); setTimeout(() => beep(1180, 0.15), 90);
+    $('hint').textContent = '완벽해요! 모기 퇴치 성공 🎉';
+    $('hint').classList.add('show');
+    setTimeout(() => $('hint').classList.remove('show'), 900);
+    if (mosquitoes.length < 13) {
+      setTimeout(() => { if (running) { makeMosquito(); makeMosquito(); } }, 320);
+    }
+  }
+}
+
+function removeMosquito(m) {
+  m.el.remove();
+  mosquitoes = mosquitoes.filter(item => item !== m);
+  selected = selected.filter(item => item !== m);
+  $('mosquitoCount').textContent = `모기 ${mosquitoes.length}마리`;
+}
+
+function showFloat(x, y, text, kind) {
+  const el = document.createElement('div');
+  el.className = `float-text ${kind}`;
+  el.textContent = text;
+  el.style.left = `${x}px`; el.style.top = `${y}px`;
+  floatLayer.appendChild(el);
+  setTimeout(() => el.remove(), 850);
+}
+
+function animate(timestamp) {
+  if (!running) return;
+  const dt = Math.min((timestamp - (lastTime || timestamp)) / 1000, 0.04);
+  lastTime = timestamp;
+  const w = arena.clientWidth, h = arena.clientHeight;
+  mosquitoes.forEach(m => {
+    m.phase += dt * m.speed * 2.5;
+    m.x += (m.vx + Math.sin(m.phase) * 18) * dt;
+    m.y += (m.vy + Math.cos(m.phase * 0.8) * 14) * dt;
+    if (m.x < 4 || m.x > w - 62) m.vx *= -1;
+    if (m.y < 58 || m.y > h - 75) m.vy *= -1;
+    m.x = Math.max(4, Math.min(w - 62, m.x));
+    m.y = Math.max(58, Math.min(h - 75, m.y));
+    m.el.style.transform = `translate(${m.x}px, ${m.y}px) rotate(${Math.sin(m.phase) * 9}deg)`;
+  });
+  rafId = requestAnimationFrame(animate);
+}
+
+function startGame() {
+  clearInterval(timerId); clearInterval(spawnId); cancelAnimationFrame(rafId);
+  score = 0; timeLeft = 60; selected = []; mosquitoes = [];
+  $('score').textContent = '0'; $('timer').innerHTML = '60<span class="unit">초</span>';
+  $('level').textContent = 'LEVEL 1';
+  layer.innerHTML = ''; floatLayer.innerHTML = '';
+  updateSelection();
+  for (let i = 0; i < 8; i++) makeMosquito();
+  running = true; lastTime = 0;
+  modal.classList.add('hidden');
+  $('startBtn').textContent = '게임 다시 시작 ↻';
+  timerId = setInterval(() => {
+    timeLeft--;
+    $('timer').innerHTML = `${timeLeft}<span class="unit">초</span>`;
+    if (timeLeft <= 10) $('timer').classList.add('urgent');
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+  spawnId = setInterval(() => {
+    if (running && mosquitoes.length < 15) makeMosquito();
+  }, 2100);
+  rafId = requestAnimationFrame(animate);
+}
+
+function endGame() {
+  running = false;
+  clearInterval(timerId); clearInterval(spawnId); cancelAnimationFrame(rafId);
+  $('timer').classList.remove('urgent');
+  if (score > best) {
+    best = score; localStorage.setItem('mosquitoBest', best); $('best').textContent = best;
+  }
+  $('modalEmoji').textContent = score >= 200 ? '🏆' : '🦟';
+  $('modalKicker').textContent = 'TIME OVER!';
+  $('modalTitle').textContent = '작전 종료!';
+  $('modalText').textContent = '오늘의 모기 퇴치 결과는?';
+  $('finalScore').textContent = `${score}점`;
+  $('finalScore').classList.remove('hidden');
+  $('modalBtn').textContent = '한 판 더 하기 →';
+  modal.classList.remove('hidden');
+  beep(260, 0.25, 'triangle');
+}
+
+$('startBtn').addEventListener('click', () => {
+  $('modalEmoji').textContent = '🦟';
+  $('modalKicker').textContent = 'READY?';
+  $('modalTitle').textContent = '모기 퇴치 대작전';
+  $('modalText').textContent = '숫자를 더해 10을 만들면 모기들이 사라져요!';
+  $('finalScore').classList.add('hidden');
+  $('modalBtn').textContent = '시작하기 →';
+  modal.classList.remove('hidden');
+});
+$('modalBtn').addEventListener('click', startGame);
+$('undoBtn').addEventListener('click', () => {
+  const m = selected.pop();
+  if (m) m.el.classList.remove('selected');
+  updateSelection();
+});
+$('clearBtn').addEventListener('click', () => {
+  selected.forEach(m => m.el.classList.remove('selected'));
+  selected = []; updateSelection();
+});
+$('soundBtn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  $('soundBtn').setAttribute('aria-label', soundOn ? '효과음 끄기' : '효과음 켜기');
+});
+window.addEventListener('resize', () => {
+  const w = arena.clientWidth, h = arena.clientHeight;
+  mosquitoes.forEach(m => {
+    m.x = Math.min(m.x, w - 62); m.y = Math.min(m.y, h - 75);
+  });
+});
+updateSelection();
