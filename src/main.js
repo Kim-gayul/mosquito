@@ -217,11 +217,13 @@ function makeMosquito(value) {
     const r = Math.random();
 
     if (r < 0.13) {
-      value = 1;
+      value = 1; // 1은 13%
     } else if (r < 0.20) {
-      value = 9;
+      value = 9; // 9는 7%
+    } else if (r < 0.27) {
+      value = 8; // 8은 7%
     } else {
-      value = Math.floor(Math.random() * 7) + 2;
+      value = Math.floor(Math.random() * 6) + 2; // 2~7은 나머지 73%
     }
   }
 
@@ -492,6 +494,70 @@ async function endGame() {
 
   modal.classList.remove('hidden');
   soundGameOver();
+  // 배경음악
+  let bgmTimer = null;
+  let bgmStep = 0;
+
+  const bgmNotes = [
+    523, 659, 784, 659,
+    523, 659, 880, 784,
+    659, 784, 988, 784,
+    659, 587, 523, 587
+  ];
+
+  function playBgmNote(freq) {
+    if (!soundOn) return;
+
+    try {
+      audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      const now = audioCtx.currentTime;
+
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.025, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } catch {}
+  }
+
+  function startBgm() {
+    if (bgmTimer) return;
+    if (!soundOn) return;
+
+    function nextNote() {
+      if (!soundOn || paused) {
+        stopBgm();
+        return;
+      }
+
+      playBgmNote(bgmNotes[bgmStep]);
+      bgmStep = (bgmStep + 1) % bgmNotes.length;
+
+      bgmTimer = setTimeout(nextNote, 190);
+    }
+
+    nextNote();
+  }
+
+  function stopBgm() {
+    clearTimeout(bgmTimer);
+    bgmTimer = null;
+  }
 }
 
 $('startBtn').addEventListener('click', () => {
