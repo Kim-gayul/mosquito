@@ -349,16 +349,24 @@ gameStartCenter.addEventListener('click', () => {
   startGame();
 });
 
-function endGame() {
+async function endGame() {
   running = false;
   paused = false;
   pauseBtn.disabled = true;
   pauseBtn.textContent = '⏸';
-  clearInterval(timerId); clearInterval(spawnId); cancelAnimationFrame(rafId);
+
+  clearInterval(timerId);
+  clearInterval(spawnId);
+  cancelAnimationFrame(rafId);
+
   $('timer').classList.remove('urgent');
+
   if (score > best) {
-    best = score; localStorage.setItem('mosquitoBest', best); $('best').textContent = best;
+    best = score;
+    localStorage.setItem('mosquitoBest', best);
+    $('best').textContent = best;
   }
+
   $('modalEmoji').textContent = score >= 200 ? '🏆' : '🦟';
   $('modalKicker').textContent = 'TIME OVER!';
   $('modalTitle').textContent = '작전 종료!';
@@ -366,8 +374,19 @@ function endGame() {
   $('finalScore').textContent = `${score}점`;
   $('finalScore').classList.remove('hidden');
   $('modalBtn').textContent = '한 판 더 하기 →';
+
+  // 전체 화면이면 먼저 해제
+  if (document.fullscreenElement) {
+    try {
+      await document.exitFullscreen();
+    } catch (error) {
+      console.log('전체 화면 해제 실패:', error);
+    }
+  }
+
+  // 전체 화면 해제 후 결과 팝업 표시
   modal.classList.remove('hidden');
-  gameStartOverlay.classList.add('hidden');
+
   beep(260, 0.25, 'triangle');
 }
 

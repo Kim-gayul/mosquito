@@ -382,3 +382,13 @@ h1 span { display: inline-block; transform: rotate(-12deg); }
   min-width: 40px;
   min-height: 36px;
 }
+
+/* 전체 화면에서도 결과 팝업이 최상단에 표시되도록 */
+.arena-wrap:fullscreen ~ .modal {
+  z-index: 99999;
+}
+
+/* 전체 화면 결과 팝업 */
+.arena-wrap:fullscreen .modal {
+  z-index: 99999;
+}
