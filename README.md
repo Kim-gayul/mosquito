@@ -1,33 +1,54 @@
-<<<<<<< HEAD
-# 모기 퇴치 대작전 🦟
+# 모기 십 만들기
 
-숫자가 붙은 모기를 차례로 터치해 합이 정확히 10이 되면 퇴치하는 캐주얼 미니게임입니다.
+![모기 십 만들기 메인 이미지](./assets/mosquito-ten-hero.svg)
+
+날아다니는 모기를 눌러 숫자를 모으고, 합계 10을 만들어 점수를 올리는 캐주얼 숫자 게임입니다. 60초 동안 최대한 많은 모기 조합을 완성해 보세요.
+
+## 게임 방법
+
+1. **게임 시작**을 누릅니다.
+2. 모기에 적힌 숫자를 눌러 선택합니다.
+3. 선택한 숫자의 합이 10이 되면 점수를 얻습니다.
+4. 합계가 10을 넘으면 선택이 초기화됩니다. 실행 취소와 다시 선택 버튼으로 조합을 조정할 수 있습니다.
+5. 60초가 끝나기 전에 가능한 많은 조합을 완성하세요. 최고 점수는 브라우저에 저장됩니다.
 
 ## 실행하기
 
+### 준비물
+
+- Node.js 18 이상
+- npm
+
+### 개발 서버
+
 ```bash
+git clone <저장소 URL>
+cd mosquito
 npm install
 npm run dev
 ```
 
-브라우저에서 Vite가 안내하는 주소를 열어 플레이하세요.
+터미널에 표시된 로컬 주소를 브라우저에서 엽니다. 기본 개발 주소는 `http://localhost:5173`입니다.
 
-## 빌드
+### 프로덕션 빌드
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Vercel 배포
+빌드 결과는 `dist/`에 생성됩니다. `npm run preview`로 배포 전 빌드를 로컬에서 확인할 수 있습니다.
 
-1. 이 프로젝트를 GitHub 저장소에 올립니다.
-2. [Vercel](https://vercel.com)에 로그인하고 **Add New → Project**를 선택합니다.
-3. GitHub 저장소를 가져옵니다.
-4. Framework Preset은 **Vite**, Build Command는 `npm run build`, Output Directory는 `dist`로 설정합니다.
-5. **Deploy**를 누르면 공유 URL이 만들어집니다.
+## 배포하기
 
-별도 환경변수나 서버 설정은 필요하지 않습니다. 모바일 브라우저에서도 동작합니다.
-=======
-# mosquito
->>>>>>> 60e6c50e7346261ecff6fd350ed610accd6eaa6c
+Vercel에서 저장소를 가져오면 Vite 프로젝트로 배포할 수 있습니다. 설정은 저장소의 `vercel.json`을 따르며, 빌드 명령은 `npm run build`, 출력 디렉터리는 `dist`입니다.
+
+## 기술 스택
+
+- JavaScript
+- Vite 6
+- HTML / CSS
+
+## 라이선스
+
+이 프로젝트는 [MIT 라이선스](./LICENSE)로 공개되어 있습니다.
