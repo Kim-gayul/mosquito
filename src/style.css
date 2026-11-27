@@ -288,3 +288,55 @@ h1 span { display: inline-block; transform: rotate(-12deg); }
     padding: 8px;
   }
 }
+
+/* 게임창 중앙 시작 버튼 */
+.arena {
+  position: relative;
+}
+
+.game-start-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 248, 237, 0.35);
+}
+
+.game-start-center {
+  padding: 18px 34px;
+  border: 3px solid #f5b84b;
+  border-radius: 20px;
+  background: #ffcf70;
+  color: #70451f;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #e9a63e;
+  transition: transform 0.15s;
+}
+
+.game-start-center:hover {
+  transform: translateY(-3px);
+}
+
+.game-start-center:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #e9a63e;
+}
+
+.game-start-overlay.hidden {
+  display: none;
+}
+
+.game-start-overlay {
+  pointer-events: auto;
+}
+
+.game-start-center {
+  position: relative;
+  z-index: 101;
+  pointer-events: auto;
+  touch-action: manipulation;
+}

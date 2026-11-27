@@ -27,12 +27,7 @@ app.innerHTML = `
     <p class="microcopy">60초 동안 최대한 많은 모기를 잡아보세요!</p>
     </div>
 
-    <section class="arena-wrap">
-      <div class="game-start-overlay" id="gameStartOverlay">
-        <button class="game-start-center" id="gameStartCenter">
-          🦟 게임 시작하기!
-        </button>
-      </div>    
+    <section class="arena-wrap">   
       <div class="arena-head">
         <span class="arena-label"><i></i> 모기 출몰 구역</span>
 
@@ -45,12 +40,21 @@ app.innerHTML = `
         </div>
       </div>
       <div class="arena" id="arena">
+
+        <div class="game-start-overlay" id="gameStartOverlay">
+          <button type="button" class="game-start-center" id="gameStartCenter">
+            🦟 게임 시작하기!
+          </button>
+        </div>
+
         <div class="room-decor decor-plant">🪴</div>
         <div class="room-decor decor-window">☀️</div>
         <div class="room-decor decor-lamp">💡</div>
+
         <div class="hint-bubble" id="hint">숫자 모기를 골라보세요!</div>
         <div class="mosquito-layer" id="mosquitoLayer"></div>
         <div class="float-layer" id="floatLayer"></div>
+
       </div>
       <div class="arena-foot">
         <span>👆 모기를 순서대로 터치하세요</span>
@@ -242,6 +246,7 @@ function startGame() {
   for (let i = 0; i < 8; i++) makeMosquito();
   running = true; lastTime = 0;
   modal.classList.add('hidden');
+  gameStartOverlay.classList.add('hidden');
   $('startBtn').textContent = '게임 다시 시작 ↻';
   timerId = setInterval(() => {
     timeLeft--;
@@ -254,6 +259,12 @@ function startGame() {
   }, 2100);
   rafId = requestAnimationFrame(animate);
 }
+const gameStartOverlay = $('gameStartOverlay');
+const gameStartCenter = $('gameStartCenter');
+
+gameStartCenter.addEventListener('click', () => {
+  startGame();
+});
 
 function endGame() {
   running = false;
@@ -270,6 +281,7 @@ function endGame() {
   $('finalScore').classList.remove('hidden');
   $('modalBtn').textContent = '한 판 더 하기 →';
   modal.classList.remove('hidden');
+  gameStartOverlay.classList.add('hidden');
   beep(260, 0.25, 'triangle');
 }
 
