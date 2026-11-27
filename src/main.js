@@ -28,6 +28,11 @@ app.innerHTML = `
     </div>
 
     <section class="arena-wrap">
+      <div class="game-start-overlay" id="gameStartOverlay">
+        <button class="game-start-center" id="gameStartCenter">
+          🦟 게임 시작하기!
+        </button>
+      </div>    
       <div class="arena-head">
         <span class="arena-label"><i></i> 모기 출몰 구역</span>
 
