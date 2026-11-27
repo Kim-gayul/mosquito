@@ -1,3 +1,4 @@
+
 import './style.css';
 
 const app = document.querySelector('#app');
@@ -21,13 +22,12 @@ app.innerHTML = `
       <div class="stat"><span>최고 점수</span><strong id="best">0</strong></div>
     </section>
 
-    <!-- 게임 시작 버튼 -->
     <div class="bottom-actions">
-    <button class="main-btn" id="startBtn">게임 시작하기 <span>→</span></button>
-    <p class="microcopy">60초 동안 최대한 많은 모기를 잡아보세요!</p>
+      <button class="main-btn" id="startBtn">게임 시작하기 <span>→</span></button>
+      <p class="microcopy">60초 동안 최대한 많은 모기를 잡아보세요!</p>
     </div>
 
-    <section class="arena-wrap">   
+    <section class="arena-wrap">
       <div class="arena-head">
         <span class="arena-label"><i></i> 모기 출몰 구역</span>
 
@@ -45,8 +45,8 @@ app.innerHTML = `
           </button>
         </div>
       </div>
-      <div class="arena" id="arena">
 
+      <div class="arena" id="arena">
         <div class="game-start-overlay" id="gameStartOverlay">
           <button type="button" class="game-start-center" id="gameStartCenter">
             🦟 게임 시작하기!
@@ -60,8 +60,8 @@ app.innerHTML = `
         <div class="hint-bubble" id="hint">숫자 모기를 골라보세요!</div>
         <div class="mosquito-layer" id="mosquitoLayer"></div>
         <div class="float-layer" id="floatLayer"></div>
-
       </div>
+
       <div class="arena-foot">
         <span>👆 모기를 순서대로 터치하세요</span>
         <span id="mosquitoCount">모기 0마리</span>
@@ -117,19 +117,87 @@ $('best').textContent = best;
 const random = (min, max) => Math.random() * (max - min) + min;
 const total = () => selected.reduce((sum, m) => sum + m.value, 0);
 
-function beep(freq = 540, duration = 0.08, type = 'sine') {
+// ===================================
+// 효과음 시스템
+// ===================================
+
+function playSound(notes, type = 'square', volume = 0.07) {
   if (!soundOn) return;
+
   try {
     audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(); osc.stop(audioCtx.currentTime + duration);
+
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+
+    const now = audioCtx.currentTime;
+
+    notes.forEach(([freq, duration, delay = 0]) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + delay);
+
+      gain.gain.setValueAtTime(0.001, now + delay);
+      gain.gain.linearRampToValueAtTime(volume, now + delay + 0.01);
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        now + delay + duration
+      );
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now + delay);
+      osc.stop(now + delay + duration);
+    });
   } catch {}
+}
+
+// 모기 선택
+function soundSelect() {
+  playSound([
+    [620, 0.07, 0],
+    [850, 0.09, 0.045]
+  ], 'sine', 0.06);
+}
+
+// 선택 취소
+function soundDeselect() {
+  playSound([
+    [420, 0.08, 0],
+    [300, 0.09, 0.05]
+  ], 'sine', 0.05);
+}
+
+// 10 초과
+function soundFail() {
+  playSound([
+    [300, 0.12, 0],
+    [220, 0.2, 0.12]
+  ], 'sawtooth', 0.045);
+}
+
+// 합계 10 퇴치 성공
+function soundSuccess() {
+  playSound([
+    [523, 0.12, 0],
+    [659, 0.12, 0.09],
+    [784, 0.15, 0.18],
+    [1047, 0.25, 0.28]
+  ], 'square', 0.055);
+}
+
+// 게임 종료
+function soundGameOver() {
+  playSound([
+    [523, 0.18, 0],
+    [440, 0.18, 0.2],
+    [349, 0.25, 0.4],
+    [262, 0.4, 0.65]
+  ], 'triangle', 0.06);
 }
 
 function updateSelection() {
@@ -149,16 +217,16 @@ function makeMosquito(value) {
     const r = Math.random();
 
     if (r < 0.13) {
-      value = 1; // 1은 조금 더 자주
+      value = 1;
     } else if (r < 0.20) {
-      value = 9; // 9는 조금 덜 자주
+      value = 9;
     } else {
-      value = Math.floor(Math.random() * 7) + 2; // 2~8
+      value = Math.floor(Math.random() * 7) + 2;
     }
   }
 
   const el = document.createElement('button');
-  
+
   el.className = 'mosquito';
   el.type = 'button';
   el.setAttribute('aria-label', `숫자 ${value} 모기 선택`);
@@ -166,6 +234,7 @@ function makeMosquito(value) {
     <span class="wing wing-left"></span><span class="wing wing-right"></span>
     <span class="bug-body"><span class="bug-face">•ᴗ•</span><b>${value}</b></span>
     <span class="bug-legs">⌁⌁</span>`;
+
   const bounds = arena.getBoundingClientRect();
   const item = {
     id: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()),
@@ -176,6 +245,7 @@ function makeMosquito(value) {
     phase: random(0, Math.PI * 2),
     speed: random(0.65, 1.35),
   };
+
   el.style.left = '0px';
   el.style.top = '0px';
   el.style.transform = `translate(${item.x}px, ${item.y}px)`;
@@ -193,7 +263,7 @@ function selectMosquito(m) {
     selected = selected.filter(item => item !== m);
     m.el.classList.remove('selected');
     updateSelection();
-    beep(300, 0.06);
+    soundDeselect();
     return;
   }
 
@@ -203,14 +273,14 @@ function selectMosquito(m) {
     selected.forEach(item => item.el.classList.remove('selected'));
     selected = [];
     updateSelection();
-    beep(180, 0.12, 'triangle');
+    soundFail();
     showFloat(m.x + 24, m.y, '앗! 10을 넘었어요', 'oops');
     return;
   }
 
   selected.push(m);
   m.el.classList.add('selected');
-  beep(420 + m.value * 35, 0.07);
+  soundSelect();
   updateSelection();
 
   if (next === 10) {
@@ -226,8 +296,8 @@ function selectMosquito(m) {
 
     selected = [];
     updateSelection();
-    beep(880, 0.12);
-    setTimeout(() => beep(1180, 0.15), 90);
+
+    soundSuccess();
 
     $('hint').textContent = '완벽해요! 모기 퇴치 성공 🎉';
     $('hint').classList.add('show');
@@ -255,36 +325,53 @@ function showFloat(x, y, text, kind) {
   const el = document.createElement('div');
   el.className = `float-text ${kind}`;
   el.textContent = text;
-  el.style.left = `${x}px`; el.style.top = `${y}px`;
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
   floatLayer.appendChild(el);
   setTimeout(() => el.remove(), 850);
 }
 
 function animate(timestamp) {
   if (!running) return;
+
   const dt = Math.min((timestamp - (lastTime || timestamp)) / 1000, 0.04);
   lastTime = timestamp;
   const w = arena.clientWidth, h = arena.clientHeight;
+
   mosquitoes.forEach(m => {
     m.phase += dt * m.speed * 2.5;
     m.x += (m.vx + Math.sin(m.phase) * 18) * dt;
     m.y += (m.vy + Math.cos(m.phase * 0.8) * 14) * dt;
+
     if (m.x < 4 || m.x > w - 62) m.vx *= -1;
     if (m.y < 58 || m.y > h - 75) m.vy *= -1;
+
     m.x = Math.max(4, Math.min(w - 62, m.x));
     m.y = Math.max(58, Math.min(h - 75, m.y));
     m.el.style.transform = `translate(${m.x}px, ${m.y}px) rotate(${Math.sin(m.phase) * 9}deg)`;
   });
+
   rafId = requestAnimationFrame(animate);
 }
 
 function startGame() {
-  clearInterval(timerId); clearInterval(spawnId); cancelAnimationFrame(rafId);
-  score = 0; timeLeft = 60; selected = []; mosquitoes = [];
-  $('score').textContent = '0'; $('timer').innerHTML = '60<span class="unit">초</span>';
+  clearInterval(timerId);
+  clearInterval(spawnId);
+  cancelAnimationFrame(rafId);
+
+  score = 0;
+  timeLeft = 60;
+  selected = [];
+  mosquitoes = [];
+
+  $('score').textContent = '0';
+  $('timer').innerHTML = '60<span class="unit">초</span>';
   $('level').textContent = 'LEVEL 1';
-  layer.innerHTML = ''; floatLayer.innerHTML = '';
+
+  layer.innerHTML = '';
+  floatLayer.innerHTML = '';
   updateSelection();
+
   for (let i = 0; i < 8; i++) makeMosquito();
 
   paused = false;
@@ -293,21 +380,28 @@ function startGame() {
   pauseBtn.setAttribute('aria-label', '일시정지');
   pauseBtn.title = '일시정지';
 
-  running = true; lastTime = 0;
+  running = true;
+  lastTime = 0;
+
   modal.classList.add('hidden');
   gameStartOverlay.classList.add('hidden');
   $('startBtn').textContent = '게임 다시 시작 ↻';
+
   timerId = setInterval(() => {
     timeLeft--;
     $('timer').innerHTML = `${timeLeft}<span class="unit">초</span>`;
+
     if (timeLeft <= 10) $('timer').classList.add('urgent');
     if (timeLeft <= 0) endGame();
   }, 1000);
+
   spawnId = setInterval(() => {
     if (running && mosquitoes.length < 15) makeMosquito();
   }, 2100);
+
   rafId = requestAnimationFrame(animate);
 }
+
 const gameStartOverlay = $('gameStartOverlay');
 const gameStartCenter = $('gameStartCenter');
 
@@ -388,7 +482,6 @@ async function endGame() {
   $('finalScore').classList.remove('hidden');
   $('modalBtn').textContent = '한 판 더 하기 →';
 
-  // 전체 화면이면 먼저 해제
   if (document.fullscreenElement) {
     try {
       await document.exitFullscreen();
@@ -397,10 +490,8 @@ async function endGame() {
     }
   }
 
-  // 전체 화면 해제 후 결과 팝업 표시
   modal.classList.remove('hidden');
-
-  beep(260, 0.25, 'triangle');
+  soundGameOver();
 }
 
 $('startBtn').addEventListener('click', () => {
@@ -412,27 +503,39 @@ $('startBtn').addEventListener('click', () => {
   $('modalBtn').textContent = '시작하기 →';
   modal.classList.remove('hidden');
 });
+
 $('modalBtn').addEventListener('click', startGame);
+
 $('undoBtn').addEventListener('click', () => {
   const m = selected.pop();
   if (m) m.el.classList.remove('selected');
   updateSelection();
 });
+
 $('clearBtn').addEventListener('click', () => {
   selected.forEach(m => m.el.classList.remove('selected'));
-  selected = []; updateSelection();
+  selected = [];
+  updateSelection();
 });
+
 $('soundBtn').addEventListener('click', () => {
   soundOn = !soundOn;
   $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
-  $('soundBtn').setAttribute('aria-label', soundOn ? '효과음 끄기' : '효과음 켜기');
+  $('soundBtn').setAttribute(
+    'aria-label',
+    soundOn ? '효과음 끄기' : '효과음 켜기'
+  );
 });
+
 window.addEventListener('resize', () => {
   const w = arena.clientWidth, h = arena.clientHeight;
+
   mosquitoes.forEach(m => {
-    m.x = Math.min(m.x, w - 62); m.y = Math.min(m.y, h - 75);
+    m.x = Math.min(m.x, w - 62);
+    m.y = Math.min(m.y, h - 75);
   });
 });
+
 updateSelection();
 
 // 게임창 확대 / 축소
