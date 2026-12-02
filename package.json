@@ -5,9 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build && ait build",
-    "preview": "vite preview --host 0.0.0.0",
-    "deploy": "ait deploy"
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
   },
   "devDependencies": {
     "vite": "^6.0.0",

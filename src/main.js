@@ -3,8 +3,24 @@ import './style.css';
 
 const sdk = createSDK();
 
-let sdkInitialized = false;
-let sdkInitData = null;
+let ringerSilent = false;
+
+function applyOneStoreEnvironment(info) {
+  ringerSilent = info?.ringerSilent === true;
+
+  const safeArea = info?.safeArea;
+  if (!safeArea) return;
+
+  ['top', 'right', 'bottom', 'left'].forEach(side => {
+    const inset = safeArea[side];
+    if (typeof inset === 'number' && Number.isFinite(inset) && inset >= 0) {
+      document.documentElement.style.setProperty(
+        `--onestore-safe-area-${side}`,
+        `${inset}px`
+      );
+    }
+  });
+}
 
 async function initializeOneStoreSDK() {
   try {
@@ -15,10 +31,9 @@ async function initializeOneStoreSDK() {
       return false;
     }
 
-    sdkInitialized = true;
-    sdkInitData = result;
+    applyOneStoreEnvironment(result);
 
-    console.log('ONE Store SDK 초기화 성공:', result);
+    console.log('ONE Store SDK 초기화 성공');
 
     // SDK 로딩 완료 알림
     sdk.setLoadingProgress(100);
@@ -180,7 +195,9 @@ function getAudioContext() {
   }
 
   if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
+    audioCtx.resume().catch(error => {
+      console.warn('오디오 재개 실패:', error);
+    });
   }
 
   return audioCtx;
@@ -242,7 +259,7 @@ function soundGameOver() {
 const bgmNotes = [392, 494, 587, 494, 440, 523, 659, 523];
 
 function playBgmNote() {
-  if (!bgmOn || !running || paused) return;
+  if (!bgmOn || ringerSilent || !running || paused) return;
 
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -535,6 +552,12 @@ function pauseGame() {
   paused = true;
   clearGameTimers();
   stopBgm();
+
+  if (audioCtx?.state === 'running') {
+    audioCtx.suspend().catch(error => {
+      console.warn('오디오 일시 정지 실패:', error);
+    });
+  }
 }
 
 function resumeGame() {
@@ -690,11 +713,10 @@ sdk.on('pause', () => {
   pauseGame();
 });
 
-sdk.on('resume', (ev) => {
-  if (typeof ev.ringerSilent === 'boolean' && ev.ringerSilent) {
-    stopBgm();
+sdk.on('resume', ev => {
+  if (typeof ev?.ringerSilent === 'boolean') {
+    ringerSilent = ev.ringerSilent;
   }
-
   resumeGame();
 });
 
