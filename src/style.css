@@ -24,16 +24,16 @@ body,
 #app {
   width: 100%;
   min-width: 320px;
+  height: 100%;
   min-height: 100%;
   margin: 0;
 }
 
-body {
-  min-height: 100vh;
-  min-height: 100dvh;
-  background:
-    radial-gradient(circle at 15% 8%, #fff0d5 0, transparent 28%),
-    #fff8ed;
+#app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
@@ -46,7 +46,8 @@ button {
   width: min(100%, 560px);
   height: 100vh;
   height: 100dvh;
-  min-height: 480px;
+  min-height: 0;
+  flex: 1 1 auto;
   margin: 0 auto;
   padding: max(12px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
   display: flex;
@@ -736,4 +737,27 @@ button {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* 토스 인앱 배너 광고 */
+
+.toss-banner-ad {
+  display: none;
+  flex: 0 0 102px;
+  width: 100%;
+  height: 102px;
+  min-height: 102px;
+  overflow: hidden;
+  background: #fff;
+}
+
+/* 광고가 연결되면 게임 영역을 자동으로 축소 */
+#app.has-toss-banner .game-shell {
+  height: calc(100dvh - 102px);
+  flex: 0 0 calc(100dvh - 102px);
+  min-height: 0;
+}
+
+#app.has-toss-banner .toss-banner-ad {
+  display: block;
 }

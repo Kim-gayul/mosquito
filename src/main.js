@@ -1,5 +1,6 @@
 
 import './style.css';
+import { TossAds } from '@apps-in-toss/web-framework';
 
 const app = document.querySelector('#app');
 
@@ -48,7 +49,7 @@ app.innerHTML = `
       </div>
     </footer>
   </main>
-
+  <div id="toss-banner-ad" class="toss-banner-ad"></div>
   <div class="settings-modal hidden" id="settingsModal">
     <div class="settings-card">
       <button class="settings-close" id="settingsCloseBtn" aria-label="닫기">✕</button>
@@ -641,3 +642,82 @@ updateSelection();
 updateTimer();
 updateToggle($('#effectSoundToggle'), effectSoundOn);
 updateToggle($('#bgmToggle'), bgmOn);
+
+// 토스 인앱 배너 광고
+function initializeTossBanner() {
+  const bannerContainer = $('#toss-banner-ad');
+
+  if (!bannerContainer) return;
+
+  // 토스 광고 SDK 지원 여부 확인
+  if (
+    !TossAds.initialize.isSupported() ||
+    !TossAds.attachBanner.isSupported()
+  ) {
+    console.log('현재 환경에서는 토스 배너 광고를 지원하지 않습니다.');
+    return;
+  }
+
+  // 광고 SDK 초기화
+  TossAds.initialize({
+    callbacks: {
+      onInitialized: () => {
+        console.log('토스 광고 SDK 초기화 성공');
+
+        try {
+          // 테스트 배너 광고 부착
+          $('#app').classList.add('has-toss-banner');
+          const banner = TossAds.attachBanner(
+            'ait-ad-test-banner-id',
+            bannerContainer,
+            {
+              theme: 'auto',
+              tone: 'blackAndWhite',
+              variant: 'expanded',
+
+              callbacks: {
+                onAdRendered: (payload) => {
+                  console.log('배너 광고 렌더링 성공:', payload);
+                },
+
+                onAdImpression: (payload) => {
+                  console.log('배너 광고 노출:', payload);
+                },
+
+                onAdViewable: (payload) => {
+                  console.log('배너 광고 노출 기록:', payload);
+                },
+
+                onAdClicked: (payload) => {
+                  console.log('배너 광고 클릭:', payload);
+                },
+
+                onNoFill: (payload) => {
+                  console.log('표시할 광고가 없습니다:', payload);
+                  $('#app').classList.remove('has-toss-banner');
+                },
+
+                onAdFailedToRender: (payload) => {
+                  console.error('배너 광고 표시 실패:', payload);
+                }
+              }
+            }
+          );
+
+          if (banner) {
+            // 광고 영역을 확보해 게임과 겹치지 않도록 함
+            $('#app').classList.add('has-toss-banner');
+          }
+        } catch (error) {
+          console.error('배너 광고 부착 오류:', error);
+        }
+      },
+
+      onInitializationFailed: (error) => {
+        console.error('토스 광고 SDK 초기화 실패:', error);
+      }
+    }
+  });
+}
+
+initializeTossBanner();
