@@ -1,5 +1,44 @@
-
+import { createSDK } from 'https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.js';
 import './style.css';
+
+const sdk = createSDK();
+
+let sdkInitialized = false;
+let sdkInitData = null;
+
+async function initializeOneStoreSDK() {
+  try {
+    const result = await sdk.initializeAsync();
+
+    if (result?.err) {
+      console.warn('ONE Store SDK 미지원 환경:', result.err);
+      return false;
+    }
+
+    sdkInitialized = true;
+    sdkInitData = result;
+
+    console.log('ONE Store SDK 초기화 성공:', result);
+
+    // SDK 로딩 완료 알림
+    sdk.setLoadingProgress(100);
+
+    // 원스토어 게임 실행 준비 완료
+    await sdk.startGameAsync();
+
+    console.log('ONE Store 게임 시작 준비 완료');
+
+    return true;
+  } catch (error) {
+    console.error(
+      'ONE Store SDK 초기화 또는 시작 실패:',
+      error.reason,
+      error.message
+    );
+
+    return false;
+  }
+}
 
 const app = document.querySelector('#app');
 
@@ -540,6 +579,14 @@ function startGame() {
   startBgm();
 }
 
+function saveProgress() {
+  if (score > best) {
+    best = score;
+    localStorage.setItem('mosquitoBest', String(best));
+    bestEl.textContent = best;
+  }
+}
+
 function endGame() {
   if (!running) return;
 
@@ -549,11 +596,7 @@ function endGame() {
   clearGameTimers();
   stopBgm();
 
-  if (score > best) {
-    best = score;
-    localStorage.setItem('mosquitoBest', String(best));
-    bestEl.textContent = best;
-  }
+  saveProgress();
 
   $('#modalEmoji').textContent = '🏆';
   $('#modalKicker').textContent = 'GAME OVER';
@@ -641,3 +684,32 @@ updateSelection();
 updateTimer();
 updateToggle($('#effectSoundToggle'), effectSoundOn);
 updateToggle($('#bgmToggle'), bgmOn);
+
+// ONE Store Lifecycle 이벤트
+sdk.on('pause', () => {
+  pauseGame();
+});
+
+sdk.on('resume', (ev) => {
+  if (typeof ev.ringerSilent === 'boolean' && ev.ringerSilent) {
+    stopBgm();
+  }
+
+  resumeGame();
+});
+
+sdk.on('exit', () => {
+  saveProgress();
+});
+
+// Android 백키 처리
+sdk.onBackPressed(() => {
+  if (!settingsModal.classList.contains('hidden')) {
+    closeSettings();
+    return true;
+  }
+
+  return false;
+});
+
+initializeOneStoreSDK();
