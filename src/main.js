@@ -665,10 +665,10 @@ function initializeTossBanner() {
         console.log('토스 광고 SDK 초기화 성공');
 
         try {
-          // 테스트 배너 광고 부착
+          // 배너 광고 부착
           $('#app').classList.add('has-toss-banner');
           const banner = TossAds.attachBanner(
-            'ait.v2.live.6d3ee3bb4fc5456c',
+            '여기에 배너 id를 넣으세요',
             bannerContainer,
             {
               theme: 'auto',
