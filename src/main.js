@@ -668,7 +668,7 @@ function initializeTossBanner() {
           // 테스트 배너 광고 부착
           $('#app').classList.add('has-toss-banner');
           const banner = TossAds.attachBanner(
-            'ait-ad-test-banner-id',
+            'ait.v2.live.6d3ee3bb4fc5456c',
             bannerContainer,
             {
               theme: 'auto',
