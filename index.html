@@ -27,7 +27,11 @@
     <meta name="twitter:description" content="합이 10이 되도록 모기를 잡아라! 60초 동안 도전하세요!" />
     <meta name="twitter:image" content="https://mosquito-phi.vercel.app/og-image.png" />
 
-  <script>navigator.serviceWorker.register("public/service-worker.js")</script> 
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/service-worker.js");
+    }
+  </script>
     <title>모기 퇴치 대작전 🦟</title>
   </head>
   <body>
