@@ -29,3 +29,7 @@ key.properties
 android/.gradle/
 android/build/
 android/app/build/
+android/.idea/
+android/local.properties
+android/app/release/*.apk
+android/app/src/main/assets/public/
