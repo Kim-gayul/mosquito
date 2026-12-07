@@ -13,18 +13,6 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/icons/logo516-rgb.jpg",
-      "sizes": "516x516",
-      "type": "image/jpg",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/logo512-rgb.jpg",
-      "sizes": "516x516",
-      "type": "image/jpg",
-      "purpose": "maskable"
-    },
-    {
       "src": "/icons/logo512-rgb.png",
       "sizes": "512x512",
       "type": "image/png",
