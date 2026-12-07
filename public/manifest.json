@@ -13,9 +13,9 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "https://mosquito-git-ms-kgy3.vercel.app/icons/logo516-rgb.png",
+      "src": "https://mosquito-git-ms-kgy3.vercel.app/icons/logo516-rgb.jpg",
       "sizes": "516x516",
-      "type": "image/png",
+      "type": "image/jpg",
       "purpose": "any"
     }
   ],
