@@ -3,7 +3,7 @@
   "short_name": "모기 퇴치 대작전",
   "description": "숫자 모기를 연속으로 터치해 합이 10이 되도록 잡는 60초 게임입니다.",
   "lang": "ko-KR",
-  "start_url": "/",
+  "start_url": "https://mosquito-git-ms-kgy3.vercel.app/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
